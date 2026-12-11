@@ -10,11 +10,14 @@ import {
   Snowflake,
   Sparkles,
   Sun,
-  Wind,
 } from "lucide-react";
 
+import { ChristmasCountdown } from "@/components/christmas-countdown";
+import { SoundToggle } from "@/components/sound-toggle";
+import { WinterLoader } from "@/components/winter-loader";
 import { Button } from "@/components/ui/button";
 import { SnowGlobe } from "@/components/ui/snow-globe";
+import { playChime, playTick, playWhoosh, unlockAudio } from "@/lib/christmas-audio";
 
 type Theme = "light" | "dark";
 
@@ -275,6 +278,38 @@ export default function ChristmasExperience() {
   const [demo, setDemo] = React.useState(true);
   const [trigger, setTrigger] = React.useState(0);
   const [shaking, setShaking] = React.useState(false);
+  const pressRef = React.useRef(false);
+  const tickRef = React.useRef(0);
+
+  // Browsers only allow audio after a gesture; the first tap starts the music.
+  React.useEffect(() => {
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock, { once: true, passive: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+
+  const pressStage = () => {
+    pressRef.current = true;
+    unlockAudio();
+    playChime(0.9);
+  };
+
+  const moveStage = () => {
+    if (!pressRef.current) return;
+    const now = typeof performance !== "undefined" ? performance.now() : 0;
+    if (now - tickRef.current > 150) {
+      tickRef.current = now;
+      playTick();
+    }
+  };
+
+  const releaseStage = () => {
+    pressRef.current = false;
+  };
 
   const toggleTheme = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";
@@ -297,6 +332,8 @@ export default function ChristmasExperience() {
 
   return (
     <main className="relative isolate flex min-h-svh flex-col overflow-x-clip bg-[#f7f0e3] text-[#1b1a16] transition-colors duration-500 dark:bg-[#040b13] dark:text-[#eef4ec]">
+      <WinterLoader />
+
       {/* ambient glow */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute -left-32 top-1/3 size-[24rem] rounded-full bg-red-500/15 blur-[100px] sm:-left-40 sm:top-1/4 sm:size-[38rem] sm:blur-[120px] dark:bg-red-600/25" />
@@ -343,6 +380,7 @@ export default function ChristmasExperience() {
             <Gift className="size-3.5 text-red-500 dark:text-red-300" />
             December 25, 2026
           </span>
+          <SoundToggle />
           <button
             type="button"
             onClick={toggleTheme}
@@ -363,7 +401,14 @@ export default function ChristmasExperience() {
 
         {/* globe, floating with no card around it */}
         <div className="relative order-1 w-full min-w-0 lg:order-2">
-          <div className="relative mx-auto aspect-[4/5] w-full max-w-[28rem] sm:max-w-[30rem]">
+          <div
+            className="relative mx-auto aspect-[4/5] w-full max-w-[28rem] sm:max-w-[30rem]"
+            onPointerDown={pressStage}
+            onPointerMove={moveStage}
+            onPointerUp={releaseStage}
+            onPointerLeave={releaseStage}
+            onPointerCancel={releaseStage}
+          >
             <SnowGlobe
               label="WINTER GLOBE"
               demo={demo}
@@ -372,7 +417,10 @@ export default function ChristmasExperience() {
               deviceMotion
               transparentBackground
               ariaLabel="Snow globe with a cabin and pine trees. Drag to turn it, tap or press Space to shake it."
-              onShake={() => setShaking(true)}
+              onShake={() => {
+                setShaking(true);
+                playWhoosh();
+              }}
               onSettle={() => setShaking(false)}
               {...palette}
               className="h-full w-full"
@@ -439,20 +487,19 @@ export default function ChristmasExperience() {
             </Button>
           </div>
 
-          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-emerald-950/60 dark:text-emerald-50/60">
-            <li className="flex items-center gap-1.5">
-              <MousePointer2 className="size-3.5" /> Drag to turn
-            </li>
-            <li className="flex items-center gap-1.5">
-              <Wind className="size-3.5" /> Flick to shake
-            </li>
-            <li className="hidden items-center gap-1.5 sm:flex">
+          <ChristmasCountdown active={shaking} />
+
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.7rem] font-medium text-emerald-950/55 dark:text-emerald-50/55 sm:text-xs">
+            <span className="inline-flex items-center gap-1.5">
+              <MousePointer2 className="size-3.5" /> Drag the glass
+            </span>
+            <span className="hidden items-center gap-1.5 sm:inline-flex">
               <Keyboard className="size-3.5" /> Space to shake
-            </li>
-            <li className="flex items-center gap-1.5 sm:hidden">
+            </span>
+            <span className="inline-flex items-center gap-1.5 sm:hidden">
               <Sparkles className="size-3.5" /> Tap or tilt to shake
-            </li>
-          </ul>
+            </span>
+          </p>
         </div>
       </section>
 
