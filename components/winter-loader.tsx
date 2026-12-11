@@ -3,12 +3,14 @@
 import * as React from "react";
 import { Snowflake, Sparkles } from "lucide-react";
 
-const HOLD_MS = 4000;
-const FADE_MS = 600;
+const HOLD_MS = 3000;
+const FADE_MS = 700;
 
 /**
- * A short, skippable opening curtain. It covers the first WebGL frame and the
- * gentle intro animations, then dissolves after four seconds (or on tap).
+ * A short opening curtain. It automatically lifts after three seconds so the
+ * site opens on its own, while a tap anywhere skips the wait. The fade is also
+ * driven by CSS, so a busy main thread (the globe compiling shaders) can never
+ * leave the page stuck behind the overlay.
  */
 export function WinterLoader() {
   const [phase, setPhase] = React.useState<"hold" | "out" | "done">("hold");
@@ -19,8 +21,9 @@ export function WinterLoader() {
         ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
         : false;
     const hold = reduce ? 500 : HOLD_MS;
+    const fade = reduce ? 300 : FADE_MS;
     const toOut = window.setTimeout(() => setPhase("out"), hold);
-    const toDone = window.setTimeout(() => setPhase("done"), hold + FADE_MS);
+    const toDone = window.setTimeout(() => setPhase("done"), hold + fade);
     return () => {
       window.clearTimeout(toOut);
       window.clearTimeout(toDone);
@@ -39,7 +42,11 @@ export function WinterLoader() {
       type="button"
       aria-label="Skip the intro"
       onClick={dismiss}
-      className={`fixed inset-0 z-[80] grid w-full cursor-pointer place-items-center overflow-hidden border-0 bg-[#040b13] p-0 text-left transition-opacity duration-700 ${
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) setPhase("done");
+      }}
+      style={phase === "out" ? { animation: "none" } : undefined}
+      className={`loader-curtain fixed inset-0 z-[80] grid w-full cursor-pointer place-items-center overflow-hidden border-0 bg-[#040b13] p-0 text-left transition-opacity duration-700 ${
         phase === "out" ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
@@ -79,7 +86,7 @@ export function WinterLoader() {
         </div>
 
         <span className="text-[0.62rem] font-medium uppercase tracking-[0.28em] text-emerald-100/35">
-          Tap to enter
+          Opening the winter wonderland
         </span>
       </div>
     </button>
