@@ -169,6 +169,17 @@
 }
 
 /* ---------------------------------------------------------------- loading curtain */
+@keyframes loader-curtain {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
 @keyframes loader-bar {
   from {
     transform: scaleX(0);
@@ -219,8 +230,13 @@
   }
 }
 
+/* CSS owns the dismissal so the curtain still lifts if React timers are busy. */
+.loader-curtain {
+  animation: loader-curtain 700ms ease-out 3s forwards;
+}
+
 .loader-bar {
-  animation: loader-bar 4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: loader-bar 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .loader-flake {
@@ -300,6 +316,10 @@
   .countdown-tick,
   .countdown-spark {
     animation: none !important;
+  }
+  .loader-curtain {
+    animation-delay: 0.2s !important;
+    animation-duration: 0.3s !important;
   }
   .loader-bar {
     transform: scaleX(1);
