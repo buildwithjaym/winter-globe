@@ -230,7 +230,6 @@ vec3 shadeBase(vec3 p, vec3 rd, float mat){
     float v = (BT - p.y)/(BT - BB);
     float tx = (abs(n.y) < 0.6 && v > 0.0 && v < 1.0 && abs(ang) < 1.55) ? texture(uText, vec2(u, v)).r : 0.0;
     vec3 gold = uGold*(0.5 + 0.75*clamp((ndl+0.5)/1.5,0.0,1.0)) + uGold*envr*0.22;
-    return mix(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), tx); // DEBUG_LABEL
     return mix(c, gold, tx);
   }
   float vn = veins(p);
@@ -1082,9 +1081,23 @@ export function SnowGlobe({
     const uploadLabel = () => {
       if (!gl || !texT) return;
       drawLabel(labelCanvas, L.label, L.font);
+      const ctx = labelCanvas.getContext("2d")!;
+      const pixels = ctx.getImageData(0, 0, labelCanvas.width, labelCanvas.height);
       gl.bindTexture(gl.TEXTURE_2D, texT);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, labelCanvas);
+      // Upload raw pixels instead of the canvas element: canvas-source uploads
+      // are silently dropped by some software WebGL implementations.
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        labelCanvas.width,
+        labelCanvas.height,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        new Uint8Array(pixels.data)
+      );
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
