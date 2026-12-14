@@ -14,7 +14,6 @@ import {
 
 import { ChristmasCountdown } from "@/components/christmas-countdown";
 import { SoundToggle } from "@/components/sound-toggle";
-import { WinterLoader } from "@/components/winter-loader";
 import { Button } from "@/components/ui/button";
 import { SnowGlobe } from "@/components/ui/snow-globe";
 import { playChime, playTick, playWhoosh, unlockAudio } from "@/lib/christmas-audio";
@@ -332,8 +331,6 @@ export default function ChristmasExperience() {
 
   return (
     <main className="relative isolate flex min-h-svh flex-col overflow-x-clip bg-[#f7f0e3] text-[#1b1a16] transition-colors duration-500 dark:bg-[#040b13] dark:text-[#eef4ec]">
-      <WinterLoader />
-
       {/* ambient glow */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute -left-32 top-1/3 size-[24rem] rounded-full bg-red-500/15 blur-[100px] sm:-left-40 sm:top-1/4 sm:size-[38rem] sm:blur-[120px] dark:bg-red-600/25" />
